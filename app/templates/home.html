@@ -39,6 +39,18 @@
 </section>
 
 <section class="card">
+  <h2>Month-end · one click</h2>
+  <p class="muted">After downloading last month's "Reconciliation by shipment level" report from Amazon Business (it lands in Downloads):
+    this imports it, fetches any missing invoices, updates the website, and prepares one email per card for accounting.</p>
+  <form method="post" action="/month-end" class="row">
+    <label>Month <input type="month" name="month"></label>
+    <label>Emails <select name="mode"><option value="draft">write drafts to review</option><option value="send">send to accounting</option></select></label>
+    <button {% if not playwright_ok %}disabled{% endif %}>Run month-end</button>
+    <span class="muted small">Leave the month blank for last month. Takes a few minutes; the page returns when done.</span>
+  </form>
+</section>
+
+<section class="card">
   <h2>Step 2 · Answer an invoice request</h2>
   <p class="muted">Pick the card and the dates from accounting's email. The list shows every Amazon charge in that range and whether its invoice is stored.</p>
   <form method="get" action="/charges" class="row">

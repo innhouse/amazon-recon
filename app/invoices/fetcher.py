@@ -35,7 +35,7 @@ def set_account(name: str) -> None:
     base = Path(os.environ.get("RECON_BROWSER_PROFILE", config.DATA_DIR / "browser-profile"))
     PROFILE_DIR = base if ACCOUNT == "business" else base.parent / f"{base.name}-{ACCOUNT}"
 INVOICE_DIR = Path(os.environ.get("RECON_INVOICE_DIR", config.DATA_DIR / "invoices"))
-INVOICE_LINK_RE = re.compile(r"^\s*Invoice\s*\d*\s*$", re.I)
+INVOICE_LINK_RE = re.compile(r"^\s*(?:Invoice|Credit\s*note|Credit\s*memo)\s*\d*\s*$", re.I)
 WAIT_MS = int(os.environ.get("RECON_FETCH_WAIT_MS", "30000"))   # how long to wait for Amazon's Invoice menu
 
 
@@ -137,7 +137,7 @@ def _is_invoice_link(text: str, href: str) -> bool:
         # Single-shipment orders label the document link just "Invoice"; the menu
         # button has the same text but no document address.
         return "/documents/" in href or href.lower().endswith(".pdf")
-    return bool(INVOICE_LINK_RE.match(text or "")) or "invoice" in href.lower()
+    return bool(INVOICE_LINK_RE.match(text or "")) or "invoice" in href.lower() or "credit" in href.lower()
 
 
 def _popover_source_links(ctx, page, base: str) -> list[tuple[str, str]]:

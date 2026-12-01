@@ -12,3 +12,4 @@ data/imports/
 .pytest_cache/
 data/
 firebase/.firebase/
+*.zip

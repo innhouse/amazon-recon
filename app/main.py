@@ -439,6 +439,26 @@ def _cli(*args, wait: bool, timeout: int = 3600):
     return subprocess.run(cmd, cwd=str(config.BASE_DIR), capture_output=True, text=True, timeout=timeout)
 
 
+@app.post("/month-end")
+def month_end(mode: str = Form("draft"), month: str = Form("")):
+    """Run the whole monthly routine (import newest report from Downloads, fetch, sync, emails) and show its output."""
+    args = ["month-end"]
+    if month:
+        args += ["--month", month]
+    if mode == "send":
+        args.append("--send")
+    try:
+        proc = _cli(*args, wait=True, timeout=7200)
+    except Exception as exc:
+        return redirect("/", f"Could not start month-end: {exc}")
+    lines = [l for l in (proc.stdout or "").splitlines() if l.strip() and not l.lstrip().startswith(("C:\\", "warnings.warn"))]
+    msg = " | ".join(lines[-6:]) if lines else "month-end produced no output"
+    if proc.returncode != 0:
+        err = [l for l in (proc.stderr or "").splitlines() if l.strip() and "Warning" not in l]
+        msg += " | FAILED: " + (err[-1] if err else "see the black window")
+    return redirect("/", msg)
+
+
 @app.post("/amazon/login")
 def amazon_login(marketplace: str = Form("amazon.ca"), back: str = Form("/")):
     """Open a visible browser on this computer for the one-time Amazon sign-in."""
