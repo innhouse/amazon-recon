@@ -345,6 +345,9 @@ def _debug_dump(page, out_dir: Path, order_id: str) -> None:
         pass
 
 
+_VISIBLE = {"on": False}   # set by download_many: True when the browser window is shown
+
+
 def _looks_signed_out(page) -> bool:
     url = page.url.lower()
     if "/ap/signin" in url or "/ap/cvf" in url or "captcha" in url:
@@ -431,6 +434,20 @@ def download_order_invoices(ctx, order_id: str, marketplace: str | None, out_dir
         except Exception:
             pass
         page.wait_for_timeout(800)
+        if _looks_signed_out(page) and _VISIBLE["on"]:
+            # Visible run: let the person sign in right here (tick "Keep me signed in"), then carry on.
+            print("Amazon wants a sign-in: sign in in the browser window (tick 'Keep me signed in'). Waiting up to 5 minutes...")
+            try:
+                page.wait_for_function(
+                    "() => !/\\/ap\\/(signin|cvf|mfa)/i.test(location.href) && !/sign.in/i.test(document.title)",
+                    timeout=300_000)
+                page.goto(f"{base}/gp/your-account/order-history?search={order_id}", wait_until="domcontentloaded", timeout=60_000)
+                page.wait_for_function(
+                    "(oid) => document.body && (document.body.innerText.includes(oid) || /no orders|0 orders|didn't find/i.test(document.body.innerText))",
+                    arg=order_id, timeout=min(WAIT_MS, 15_000))
+            except Exception:
+                pass
+            page.wait_for_timeout(800)
         if _looks_signed_out(page):
             _debug_dump(page, out_dir, order_id)
             return [], "signed-out"
@@ -528,6 +545,7 @@ def download_many(conn, order_ids: list[str], *, headless: bool = True, out_dir:
     from playwright.sync_api import sync_playwright
 
     results = {}
+    _VISIBLE["on"] = not headless
     with sync_playwright() as pw:
         try:
             ctx = _context(pw, headless=headless)
