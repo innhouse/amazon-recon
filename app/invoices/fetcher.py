@@ -74,8 +74,21 @@ def _prepare_profile() -> None:
             pass
 
 
+def _clear_stale_lock() -> None:
+    """On Windows a crashed browser can leave its lock file behind. Windows will not let us delete
+    it while a browser really holds it, so removing it is safe: it only succeeds when it is stale."""
+    if os.name != "nt":
+        return
+    for name in ("lockfile", "SingletonLock"):
+        try:
+            (PROFILE_DIR / name).unlink()
+        except Exception:
+            pass
+
+
 def _context(pw, headless: bool):
     _prepare_profile()
+    _clear_stale_lock()
     kwargs = dict(headless=headless, viewport={"width": 1280, "height": 900}, accept_downloads=True)
     exe = os.environ.get("RECON_CHROMIUM_PATH")
     if exe:
@@ -552,7 +565,8 @@ def download_many(conn, order_ids: list[str], *, headless: bool = True, out_dir:
         except Exception as exc:
             text = str(exc)
             if "already in use" in text or "SingletonLock" in text or "lock" in text.lower():
-                reason = "browser profile already in use: close the other automated Chrome window (or the sign-in window) and try again"
+                reason = ("browser profile already in use: close the other automated Chrome window (or the sign-in window) and try again. Detail: "
+                          + text.splitlines()[0][:200])
             elif "Executable doesn't exist" in text:
                 reason = "Chromium is not installed for Playwright: run  python -m playwright install chromium"
             else:
