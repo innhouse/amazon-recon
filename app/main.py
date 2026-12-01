@@ -452,7 +452,8 @@ def month_end(mode: str = Form("draft"), month: str = Form("")):
     except Exception as exc:
         return redirect("/", f"Could not start month-end: {exc}")
     lines = [l for l in (proc.stdout or "").splitlines() if l.strip() and not l.lstrip().startswith(("C:\\", "warnings.warn"))]
-    msg = " | ".join(lines[-6:]) if lines else "month-end produced no output"
+    lines = [l for l in lines if l.lstrip()[:4] in ("1/4 ", "2/4 ", "3/4 ", "4/4 ", "done", "ACTI")] or lines[-6:]
+    msg = " | ".join(lines) if lines else "month-end produced no output"
     if proc.returncode != 0:
         err = [l for l in (proc.stderr or "").splitlines() if l.strip() and "Warning" not in l]
         msg += " | FAILED: " + (err[-1] if err else "see the black window")

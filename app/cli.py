@@ -168,9 +168,15 @@ def main(argv=None):
                     results = fetcher.download_many(conn, ids, headless=True)
                     ok = sum(1 for v in results.values() if v.startswith("ok"))
                     bad = {k: v for k, v in results.items() if not v.startswith("ok")}
-                    print(f"2/4 invoices fetched for {ok} of {len(ids)} orders" + (f"; problems: {bad}" if bad else ""))
+                    kinds = {}
+                    for v in bad.values():
+                        k = ("signed-out" if "signed-out" in v else "not found on Amazon" if "order-not-found" in v
+                             else "invoice not ready yet" if "no Invoice menu" in v else "no invoice links" if "no invoice links" in v
+                             else "save failed" if "could be saved" in v else "error")
+                        kinds[k] = kinds.get(k, 0) + 1
+                    print(f"2/4 invoices fetched for {ok} of {len(ids)} orders" + (" (" + ", ".join(f"{n} {k}" for k, n in kinds.items()) + ")" if kinds else ""))
                     if any("signed-out" in v for v in bad.values()):
-                        print("    Amazon sign-in expired: run  python -m app.cli amazon-login  then  python -m app.cli month-end  again.")
+                        print("ACTION: Amazon signed the app out. Click 'Sign in to Amazon again', sign in, close that window, then click Run month-end again.")
                 else:
                     print("2/4 all orders already have invoices")
             # 3. sync to the website
